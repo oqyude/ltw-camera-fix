@@ -1,9 +1,8 @@
 name: build
 
 # Self-hosted Gitea runner on sapphira (`native` label, host mode, no Docker).
-# It has no JDK and no Android SDK: the toolchain is downloaded once into
-# $HOME/.ci-toolchain (runner StateDirectory, persistent) — NOT into /tmp, because the
-# runner's private /tmp is a 577 MB tmpfs and the SDK does not fit there.
+# It has no JDK and no Android SDK, so the toolchain is downloaded into a writable,
+# exec-capable directory (probed below) and reused while it is still there.
 
 on:
   push:
@@ -27,18 +26,16 @@ jobs:
           df -h /tmp /var/tmp "$HOME" 2>&1 | tail -4
           for d in /tmp /var/tmp "$HOME"; do
             printf '%s: ' "$d"
-            if printf '#!/bin/sh
-echo exec-ok
-' > "$d/_probe.sh" 2>/dev/null; then
+            if ( echo '#!/bin/sh'; echo 'echo exec-ok' ) > "$d/_probe.sh" 2>/dev/null; then
               chmod +x "$d/_probe.sh" 2>/dev/null
-              out=$("$d/_probe.sh" 2>&1) && echo "rw + exec ($out)" || echo "rw but NOEXEC"
+              if out=$("$d/_probe.sh" 2>&1); then echo "rw + exec ($out)"; else echo "rw but NOEXEC"; fi
               rm -f "$d/_probe.sh"
             else
               echo "not writable"
             fi
           done
 
-      - name: Toolchain (JDK 17 + Android SDK, cached in $HOME/.ci-toolchain)
+      - name: Toolchain (JDK 17 + Android SDK)
         run: |
           set -euo pipefail
           ROOT="$HOME/.ci-toolchain"
@@ -51,7 +48,6 @@ echo exec-ok
             rm -rf "$JDK" "$ROOT/jdkx" "$ROOT/jdk.tar.gz"
             curl -sSL "$JDK_URL" -o "$ROOT/jdk.tar.gz"
             python3 -m tarfile -e "$ROOT/jdk.tar.gz" "$ROOT/jdkx"
-            # no pipes here: under `set -o pipefail` a `find | head` SIGPIPE aborts the step
             inner="$(find "$ROOT/jdkx" -maxdepth 2 -type d -name 'jdk-*' -print -quit)"
             mv "$inner" "$JDK"
             rm -rf "$ROOT/jdkx" "$ROOT/jdk.tar.gz"
@@ -67,7 +63,6 @@ echo exec-ok
             mkdir -p "$SDK/cmdline-tools"
             mv "$ROOT/cltx/cmdline-tools" "$SDK/cmdline-tools/latest"
             rm -rf "$ROOT/cltx" "$ROOT/clt.zip"
-            # python3 -m zipfile does not restore the executable bit
             chmod +x "$SDK"/cmdline-tools/latest/bin/*
 
             mkdir -p "$SDK/licenses"
