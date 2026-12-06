@@ -1,8 +1,9 @@
 name: build
 
 # Runs on the self-hosted Gitea runner on sapphira (`native` label, host mode, no Docker).
-# The runner has no JDK and no Android SDK, so the toolchain is downloaded once into /tmp
-# and reused by later runs while the file is still there.
+# The runner has no JDK and no Android SDK. The toolchain is downloaded once into
+# $HOME/.ci-toolchain (StateDirectory of the runner: persistent), NOT into /tmp: the runner's
+# private /tmp is a 577 MB tmpfs and the SDK downloads do not fit there.
 
 on:
   push:
@@ -18,7 +19,7 @@ jobs:
       - name: Toolchain (JDK 17 + Android SDK, cached under /tmp)
         run: |
           set -euo pipefail
-          ROOT=/tmp/ltw-ci
+          ROOT="${HOME:?HOME is not set}/.ci-toolchain"
           JDK=$ROOT/jdk
           SDK=$ROOT/sdk
           mkdir -p "$ROOT"
