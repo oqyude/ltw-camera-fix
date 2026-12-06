@@ -1,8 +1,10 @@
 name: build
 
 # Self-hosted Gitea runner on sapphira (`native` label, host mode, no Docker).
-# It has no JDK and no Android SDK, so the toolchain is downloaded into a writable,
-# exec-capable directory (probed below) and reused while it is still there.
+# Notes about that host (measured 2026-12-07):
+#   * $HOME (StateDirectory) is mounted noexec  -> binaries cannot run from there;
+#   * the runner's private /tmp is a 577 MB tmpfs -> the SDK does not fit;
+#   * /var/tmp is on the root fs, writable and exec  -> toolchain lives there.
 
 on:
   push:
@@ -12,6 +14,7 @@ on:
 env:
   JDK_URL: https://api.adoptium.net/v3/binary/latest/17/ga/linux/x64/jdk/hotspot/normal/eclipse
   CLT_URL: https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip
+  CI_ROOT: /var/tmp/ltw-camera-fix-ci
 
 jobs:
   build:
@@ -19,26 +22,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: env probe (temporary)
-        run: |
-          id || true
-          echo "HOME=$HOME"
-          df -h /tmp /var/tmp "$HOME" 2>&1 | tail -4
-          for d in /tmp /var/tmp "$HOME"; do
-            printf '%s: ' "$d"
-            if ( echo '#!/bin/sh'; echo 'echo exec-ok' ) > "$d/_probe.sh" 2>/dev/null; then
-              chmod +x "$d/_probe.sh" 2>/dev/null
-              if out=$("$d/_probe.sh" 2>&1); then echo "rw + exec ($out)"; else echo "rw but NOEXEC"; fi
-              rm -f "$d/_probe.sh"
-            else
-              echo "not writable"
-            fi
-          done
-
-      - name: Toolchain (JDK 17 + Android SDK)
+      - name: Toolchain (JDK 17 + Android SDK, cached in /var/tmp)
         run: |
           set -euo pipefail
-          ROOT="$HOME/.ci-toolchain"
+          ROOT="${CI_ROOT:-/var/tmp/ltw-camera-fix-ci}"
           JDK="$ROOT/jdk"
           SDK="$ROOT/sdk"
           mkdir -p "$ROOT"
@@ -63,6 +50,7 @@ jobs:
             mkdir -p "$SDK/cmdline-tools"
             mv "$ROOT/cltx/cmdline-tools" "$SDK/cmdline-tools/latest"
             rm -rf "$ROOT/cltx" "$ROOT/clt.zip"
+            # python3 -m zipfile does not restore the executable bit
             chmod +x "$SDK"/cmdline-tools/latest/bin/*
 
             mkdir -p "$SDK/licenses"
