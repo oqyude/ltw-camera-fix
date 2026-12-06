@@ -1,0 +1,6 @@
+id=ltw_camera_fix
+name=LTW Camera Fix (Xposed module)
+version=0.0.0
+versionCode=1
+author=oqyude
+description=Installs the Xposed module that hides LENS_FACING_EXTERNAL cameras from Microsoft Link to Windows (requires Zygisk + Vector/LSPosed).

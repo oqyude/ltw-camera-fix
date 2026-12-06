@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="ru.oqyude.ltwcamerafix"
+    android:versionCode="1"
+    android:versionName="1.0">
+    <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="36" />
+    <application android:hasCode="true" android:label="LTW Camera Fix">
+        <meta-data android:name="xposedmodule" android:value="true" />
+        <meta-data android:name="xposeddescription"
+            android:value="Remove LENS_FACING_EXTERNAL cameras from CameraManager for Link to Windows" />
+        <meta-data android:name="xposedminversion" android:value="82" />
+    </application>
+</manifest>
