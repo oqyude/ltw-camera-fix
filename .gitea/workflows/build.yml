@@ -20,9 +20,27 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: env probe (temporary)
+        run: |
+          id || true
+          echo "HOME=$HOME"
+          df -h /tmp /var/tmp "$HOME" 2>&1 | tail -4
+          for d in /tmp /var/tmp "$HOME"; do
+            printf '%s: ' "$d"
+            if printf '#!/bin/sh
+echo exec-ok
+' > "$d/_probe.sh" 2>/dev/null; then
+              chmod +x "$d/_probe.sh" 2>/dev/null
+              out=$("$d/_probe.sh" 2>&1) && echo "rw + exec ($out)" || echo "rw but NOEXEC"
+              rm -f "$d/_probe.sh"
+            else
+              echo "not writable"
+            fi
+          done
+
       - name: Toolchain (JDK 17 + Android SDK, cached in $HOME/.ci-toolchain)
         run: |
-          set -euxo pipefail  # TEMP: debug
+          set -euo pipefail
           ROOT="$HOME/.ci-toolchain"
           JDK="$ROOT/jdk"
           SDK="$ROOT/sdk"
