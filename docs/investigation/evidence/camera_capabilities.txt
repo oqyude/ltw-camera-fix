@@ -1,0 +1,92 @@
+# Camera HAL static metadata (vendor_qti provider), extracted from dumpsys media.camera
+# source: baseline/camera_state.txt (taken 2026-12-05 before reproduction)
+# NOTE: 'facing_line' is the legacy API1 view, 'lens_facing' is ANDROID_LENS_FACING (0=FRONT,1=BACK,2=EXTERNAL)
+
+## camera HAL id 0
+  facing_line:   Facing: Back | Orientation: 90 | API2 camera characteristics:
+  lens_facing:   android.lens.facing (80005): byte[1] | [BACK ]
+  orientation:   Orientation: 90
+  resource_cost: Resource cost: 98
+  caps:          android.request.availableCapabilities (c000c): byte[13] | [BACKWARD_COMPATIBLE CONSTRAINED_HIGH_SPEED_VIDEO RAW YUV_REPROCESSING PRIVATE_REPROCESSING READ_SENSOR_SETTINGS MANUAL_SENSOR BURST_CAPTURE MANUAL_POST_PROCESSING STREAM_USE_CASE DYNAMIC_RANGE_TEN_BIT COLOR_SPACE_PROFILES DYNAMIC_RANGE_TEN_BIT ]
+  logical_type:  org.codeaurora.qcamera3.logicalCameraType.logical_camera_type (805f0000): byte[1] | [0 ]
+  physical_ids:  -
+  pixel_array:   android.sensor.info.pixelArraySize (f0006): int32[2] | [4096 3072 ]
+  physical_size: android.sensor.info.physicalSize (f0005): float[2] | [6.55359983 4.91520023 ]
+
+## camera HAL id 1
+  facing_line:   Facing: Front | Orientation: 270 | API2 camera characteristics:
+  lens_facing:   android.lens.facing (80005): byte[1] | [FRONT ]
+  orientation:   Orientation: 270
+  resource_cost: Resource cost: 98
+  caps:          android.request.availableCapabilities (c000c): byte[13] | [BACKWARD_COMPATIBLE CONSTRAINED_HIGH_SPEED_VIDEO RAW YUV_REPROCESSING PRIVATE_REPROCESSING READ_SENSOR_SETTINGS MANUAL_SENSOR BURST_CAPTURE MANUAL_POST_PROCESSING STREAM_USE_CASE DYNAMIC_RANGE_TEN_BIT COLOR_SPACE_PROFILES DYNAMIC_RANGE_TEN_BIT ]
+  logical_type:  org.codeaurora.qcamera3.logicalCameraType.logical_camera_type (805f0000): byte[1] | [0 ]
+  physical_ids:  -
+  pixel_array:   android.sensor.info.pixelArraySize (f0006): int32[2] | [2592 1944 ]
+  physical_size: android.sensor.info.physicalSize (f0005): float[2] | [3.63916802 2.72937608 ]
+
+## camera HAL id 2
+  facing_line:   Facing: Back | Orientation: 90 | API2 camera characteristics:
+  lens_facing:   android.lens.facing (80005): byte[1] | [BACK ]
+  orientation:   Orientation: 90
+  resource_cost: Resource cost: 98
+  caps:          android.request.availableCapabilities (c000c): byte[12] | [BACKWARD_COMPATIBLE RAW YUV_REPROCESSING PRIVATE_REPROCESSING READ_SENSOR_SETTINGS MANUAL_SENSOR BURST_CAPTURE MANUAL_POST_PROCESSING STREAM_USE_CASE DYNAMIC_RANGE_TEN_BIT COLOR_SPACE_PROFILES DYNAMIC_RANGE_TEN_BIT ]
+  logical_type:  org.codeaurora.qcamera3.logicalCameraType.logical_camera_type (805f0000): byte[1] | [0 ]
+  physical_ids:  -
+  pixel_array:   android.sensor.info.pixelArraySize (f0006): int32[2] | [3280 2464 ]
+  physical_size: android.sensor.info.physicalSize (f0005): float[2] | [3.67359996 2.75968003 ]
+
+## camera HAL id 3
+  facing_line:   Facing: Back | Orientation: 90 | API2 camera characteristics:
+  lens_facing:   android.lens.facing (80005): byte[1] | [BACK ]
+  orientation:   Orientation: 90
+  resource_cost: Resource cost: 98
+  caps:          android.request.availableCapabilities (c000c): byte[14] | [BACKWARD_COMPATIBLE CONSTRAINED_HIGH_SPEED_VIDEO RAW YUV_REPROCESSING PRIVATE_REPROCESSING READ_SENSOR_SETTINGS MANUAL_SENSOR BURST_CAPTURE MANUAL_POST_PROCESSING STREAM_USE_CASE DYNAMIC_RANGE_TEN_BIT COLOR_SPACE_PROFILES DYNAMIC_RANGE_TEN_BIT LOGICAL_MULTI_CAMERA ]
+  logical_type:  org.codeaurora.qcamera3.logicalCameraType.logical_camera_type (805f0000): byte[1] | [0 ]
+  physical_ids:  android.logicalMultiCamera.physicalIds (1a0000): byte[4] | [2 0 ]
+  pixel_array:   android.sensor.info.pixelArraySize (f0006): int32[2] | [4096 3072 ]
+  physical_size: android.sensor.info.physicalSize (f0005): float[2] | [6.55359983 4.91520023 ]
+
+## camera HAL id 4
+  facing_line:   Facing: Back | Orientation: 90 | API2 camera characteristics:
+  lens_facing:   android.lens.facing (80005): byte[1] | [BACK ]
+  orientation:   Orientation: 90
+  resource_cost: Resource cost: 0
+  caps:          android.request.availableCapabilities (c000c): byte[14] | [BACKWARD_COMPATIBLE CONSTRAINED_HIGH_SPEED_VIDEO RAW YUV_REPROCESSING PRIVATE_REPROCESSING READ_SENSOR_SETTINGS MANUAL_SENSOR BURST_CAPTURE MANUAL_POST_PROCESSING STREAM_USE_CASE DYNAMIC_RANGE_TEN_BIT COLOR_SPACE_PROFILES DYNAMIC_RANGE_TEN_BIT LOGICAL_MULTI_CAMERA ]
+  logical_type:  org.codeaurora.qcamera3.logicalCameraType.logical_camera_type (805f0000): byte[1] | [7 ]
+  physical_ids:  android.logicalMultiCamera.physicalIds (1a0000): byte[4] | [2 0 ]
+  pixel_array:   android.sensor.info.pixelArraySize (f0006): int32[2] | [4096 3072 ]
+  physical_size: android.sensor.info.physicalSize (f0005): float[2] | [6.55359983 4.91520023 ]
+
+## camera HAL id 5
+  facing_line:   Facing: Front | Orientation: 270 | API2 camera characteristics:
+  lens_facing:   android.lens.facing (80005): byte[1] | [FRONT ]
+  orientation:   Orientation: 270
+  resource_cost: Resource cost: 0
+  caps:          android.request.availableCapabilities (c000c): byte[13] | [BACKWARD_COMPATIBLE CONSTRAINED_HIGH_SPEED_VIDEO RAW YUV_REPROCESSING PRIVATE_REPROCESSING READ_SENSOR_SETTINGS MANUAL_SENSOR BURST_CAPTURE MANUAL_POST_PROCESSING STREAM_USE_CASE DYNAMIC_RANGE_TEN_BIT COLOR_SPACE_PROFILES DYNAMIC_RANGE_TEN_BIT ]
+  logical_type:  org.codeaurora.qcamera3.logicalCameraType.logical_camera_type (805f0000): byte[1] | [7 ]
+  physical_ids:  -
+  pixel_array:   android.sensor.info.pixelArraySize (f0006): int32[2] | [2592 1944 ]
+  physical_size: android.sensor.info.physicalSize (f0005): float[2] | [3.63916802 2.72937608 ]
+
+## camera HAL id 6
+  facing_line:   Facing: Front | Orientation: 0 | API2 camera characteristics:
+  lens_facing:   android.lens.facing (80005): byte[1] | [EXTERNAL ]
+  orientation:   Orientation: 0
+  resource_cost: Resource cost: 0
+  caps:          android.request.availableCapabilities (c000c): byte[3] | [PRIVATE_REPROCESSING BURST_CAPTURE YUV_REPROCESSING ]
+  logical_type:  -
+  physical_ids:  -
+  pixel_array:   android.sensor.info.pixelArraySize (f0006): int32[2] | [12000 9000 ]
+  physical_size: -
+
+## camera HAL id 7
+  facing_line:   Facing: Front | Orientation: 0 | API2 camera characteristics:
+  lens_facing:   android.lens.facing (80005): byte[1] | [EXTERNAL ]
+  orientation:   Orientation: 0
+  resource_cost: Resource cost: 0
+  caps:          android.request.availableCapabilities (c000c): byte[3] | [PRIVATE_REPROCESSING BURST_CAPTURE YUV_REPROCESSING ]
+  logical_type:  -
+  physical_ids:  -
+  pixel_array:   android.sensor.info.pixelArraySize (f0006): int32[2] | [12000 9000 ]
+  physical_size: -
+
