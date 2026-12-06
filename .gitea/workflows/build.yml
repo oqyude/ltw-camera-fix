@@ -44,6 +44,8 @@ jobs:
             rm -rf "$SDK/cmdline-tools/latest"
             mv "$ROOT/cltx/cmdline-tools" "$SDK/cmdline-tools/latest"
             rm -rf "$ROOT/cltx" "$ROOT/clt.zip"
+            # python3 -m zipfile does not restore the executable bit
+            chmod +x "$SDK"/cmdline-tools/latest/bin/*
 
             mkdir -p "$SDK/licenses"
             printf '%s\n' 8933bad161af4178b1185d1a37fbf41ea5269c55 d56f5187479451eabf01fb78af6dfcb131a6481e 24333f8a63b6825ea9c5514f83c2829b004d1fee > "$SDK/licenses/android-sdk-license"
