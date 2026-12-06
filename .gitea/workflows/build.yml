@@ -22,7 +22,7 @@ jobs:
 
       - name: Toolchain (JDK 17 + Android SDK, cached in $HOME/.ci-toolchain)
         run: |
-          set -euo pipefail
+          set -euxo pipefail  # TEMP: debug
           ROOT="$HOME/.ci-toolchain"
           JDK="$ROOT/jdk"
           SDK="$ROOT/sdk"
