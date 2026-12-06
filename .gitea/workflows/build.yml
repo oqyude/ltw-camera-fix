@@ -1,5 +1,9 @@
 name: build
 
+# Runs on the self-hosted Gitea runner on sapphira (`native` label, host mode, no Docker).
+# The runner has no JDK and no Android SDK, so the toolchain is downloaded once into /tmp
+# and reused by later runs while the file is still there.
+
 on:
   push:
   pull_request:
@@ -7,27 +11,56 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: native
     steps:
       - uses: actions/checkout@v4
 
-      - name: Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
+      - name: Toolchain (JDK 17 + Android SDK, cached under /tmp)
+        run: |
+          set -euo pipefail
+          ROOT=/tmp/ltw-ci
+          JDK=$ROOT/jdk
+          SDK=$ROOT/sdk
+          mkdir -p "$ROOT"
 
-      - name: Android SDK
-        uses: android-actions/setup-android@v3
+          if [ ! -x "$JDK/bin/javac" ]; then
+            echo "== fetching JDK 17"
+            curl -sSL "https://api.adoptium.net/v3/binary/latest/17/ga/linux/x64/jdk/hotspot/normal/eclipse" -o "$ROOT/jdk.tar.gz"
+            rm -rf "$ROOT/jdkx"
+            python3 -m tarfile -e "$ROOT/jdk.tar.gz" "$ROOT/jdkx"
+            mkdir -p "$JDK"
+            inner=$(find "$ROOT/jdkx" -maxdepth 2 -type d -name 'jdk-*' | head -1)
+            mv "$inner"/* "$JDK"/
+            rm -rf "$ROOT/jdkx" "$ROOT/jdk.tar.gz"
+          fi
 
-      - name: Install build-tools and platform
-        run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
+          if [ ! -d "$SDK/platforms/android-37.0" ]; then
+            echo "== fetching Android SDK"
+            curl -sSL "https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip" -o "$ROOT/clt.zip"
+            rm -rf "$ROOT/cltx"
+            python3 -m zipfile -e "$ROOT/clt.zip" "$ROOT/cltx"
+            mkdir -p "$SDK/cmdline-tools"
+            rm -rf "$SDK/cmdline-tools/latest"
+            mv "$ROOT/cltx/cmdline-tools" "$SDK/cmdline-tools/latest"
+            rm -rf "$ROOT/cltx" "$ROOT/clt.zip"
 
-      - name: Build
+            mkdir -p "$SDK/licenses"
+            printf '%s\n' 8933bad161af4178b1185d1a37fbf41ea5269c55 d56f5187479451eabf01fb78af6dfcb131a6481e 24333f8a63b6825ea9c5514f83c2829b004d1fee > "$SDK/licenses/android-sdk-license"
+            printf '%s\n' 84831b9409646a918e30573bab4c9c91346d8abd > "$SDK/licenses/android-sdk-preview-license"
+
+            JAVA_HOME="$JDK" "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" \
+              "platforms;android-37.0" "build-tools;37.0.0" > /dev/null
+          fi
+
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          echo "JAVA_HOME=$JDK" >> "$GITHUB_ENV"
+          echo "PATH=$JDK/bin:$PATH" >> "$GITHUB_ENV"
+          "$JDK/bin/java" -version
+
+      - name: Build APK + KernelSU zip
         run: ./scripts/build.sh
 
-      - name: Upload artifacts
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: ltw-camera-fix
           path: dist/*
