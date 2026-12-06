@@ -1,14 +1,18 @@
 name: build
 
-# Runs on the self-hosted Gitea runner on sapphira (`native` label, host mode, no Docker).
-# The runner has no JDK and no Android SDK. The toolchain is downloaded once into
-# $HOME/.ci-toolchain (StateDirectory of the runner: persistent), NOT into /tmp: the runner's
-# private /tmp is a 577 MB tmpfs and the SDK downloads do not fit there.
+# Self-hosted Gitea runner on sapphira (`native` label, host mode, no Docker).
+# It has no JDK and no Android SDK: the toolchain is downloaded once into
+# $HOME/.ci-toolchain (runner StateDirectory, persistent) — NOT into /tmp, because the
+# runner's private /tmp is a 577 MB tmpfs and the SDK does not fit there.
 
 on:
   push:
   pull_request:
   workflow_dispatch:
+
+env:
+  JDK_URL: https://api.adoptium.net/v3/binary/latest/17/ga/linux/x64/jdk/hotspot/normal/eclipse
+  CLT_URL: https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip
 
 jobs:
   build:
@@ -16,32 +20,32 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Toolchain (JDK 17 + Android SDK, cached under /tmp)
+      - name: Toolchain (JDK 17 + Android SDK, cached in $HOME/.ci-toolchain)
         run: |
           set -euo pipefail
-          ROOT="${HOME:?HOME is not set}/.ci-toolchain"
-          JDK=$ROOT/jdk
-          SDK=$ROOT/sdk
+          ROOT="$HOME/.ci-toolchain"
+          JDK="$ROOT/jdk"
+          SDK="$ROOT/sdk"
           mkdir -p "$ROOT"
 
           if [ ! -x "$JDK/bin/javac" ]; then
             echo "== fetching JDK 17"
-            curl -sSL "https://api.adoptium.net/v3/binary/latest/17/ga/linux/x64/jdk/hotspot/normal/eclipse" -o "$ROOT/jdk.tar.gz"
-            rm -rf "$ROOT/jdkx"
+            rm -rf "$JDK" "$ROOT/jdkx" "$ROOT/jdk.tar.gz"
+            curl -sSL "$JDK_URL" -o "$ROOT/jdk.tar.gz"
             python3 -m tarfile -e "$ROOT/jdk.tar.gz" "$ROOT/jdkx"
-            mkdir -p "$JDK"
-            inner=$(find "$ROOT/jdkx" -maxdepth 2 -type d -name 'jdk-*' | head -1)
-            mv "$inner"/* "$JDK"/
+            inner="$(find "$ROOT/jdkx" -maxdepth 2 -type d -name 'jdk-*' | head -1)"
+            mv "$inner" "$JDK"
             rm -rf "$ROOT/jdkx" "$ROOT/jdk.tar.gz"
+            test -x "$JDK/bin/javac"
           fi
+          echo "JDK: $("$JDK/bin/java" -version 2>&1 | head -1)"
 
-          if [ ! -d "$SDK/platforms/android-37.0" ]; then
+          if [ ! -x "$SDK/cmdline-tools/latest/bin/sdkmanager" ] || [ ! -d "$SDK/platforms/android-37.0" ]; then
             echo "== fetching Android SDK"
-            curl -sSL "https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip" -o "$ROOT/clt.zip"
-            rm -rf "$ROOT/cltx"
+            rm -rf "$SDK/cmdline-tools/latest" "$ROOT/cltx" "$ROOT/clt.zip"
+            curl -sSL "$CLT_URL" -o "$ROOT/clt.zip"
             python3 -m zipfile -e "$ROOT/clt.zip" "$ROOT/cltx"
             mkdir -p "$SDK/cmdline-tools"
-            rm -rf "$SDK/cmdline-tools/latest"
             mv "$ROOT/cltx/cmdline-tools" "$SDK/cmdline-tools/latest"
             rm -rf "$ROOT/cltx" "$ROOT/clt.zip"
             # python3 -m zipfile does not restore the executable bit
@@ -52,13 +56,12 @@ jobs:
             printf '%s\n' 84831b9409646a918e30573bab4c9c91346d8abd > "$SDK/licenses/android-sdk-preview-license"
 
             JAVA_HOME="$JDK" "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" \
-              "platforms;android-37.0" "build-tools;37.0.0" > /dev/null
+              "platforms;android-37.0" "build-tools;37.0.0"
           fi
 
           echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
           echo "JAVA_HOME=$JDK" >> "$GITHUB_ENV"
           echo "PATH=$JDK/bin:$PATH" >> "$GITHUB_ENV"
-          "$JDK/bin/java" -version
 
       - name: Build APK + KernelSU zip
         run: ./scripts/build.sh
