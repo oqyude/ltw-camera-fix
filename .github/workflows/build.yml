@@ -1,5 +1,8 @@
 name: build
 
+# GitHub-hosted runners already ship an Android SDK and a JDK, so nothing is downloaded here.
+# (The Gitea workflow on sapphira has to bootstrap the toolchain itself — see .gitea/workflows.)
+
 on:
   push:
   pull_request:
@@ -17,17 +20,22 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Android SDK packages
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          export ANDROID_SDK_ROOT="$SDK"
+          SM="$(command -v sdkmanager || echo "$SDK/cmdline-tools/latest/bin/sdkmanager")"
+          yes | "$SM" --licenses > /dev/null 2>&1 || true
+          "$SM" "platforms;android-37.0" "build-tools;37.0.0" > /dev/null
+          echo "SDK: $SDK"
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
 
-      - name: Install build-tools and platform
-        run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
-
-      - name: Build
+      - name: Build APK + KernelSU zip
         run: ./scripts/build.sh
 
-      - name: Upload artifacts
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: ltw-camera-fix
           path: dist/*
