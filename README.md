@@ -44,6 +44,10 @@ java.lang.UnsupportedOperationException
 Проверено на: POCO F6 (`peridot`), crDroid `v13.1-20261121` (Android 17, SDK 37),
 KernelSU Next + NeoZygisk v2.4 + Vector v2.2.
 
+## Полное восстановление с нуля
+
+Пошаговая инструкция «поставить KernelSU-стек и модуль заново» (с командами, диагностикой и откатом): **[docs/RESTORE.md](docs/RESTORE.md)**.
+
 ## Установка
 
 ### Вариант 1 — готовый zip (KernelSU)
