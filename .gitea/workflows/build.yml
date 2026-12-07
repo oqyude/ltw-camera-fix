@@ -4,7 +4,8 @@ name: build
 # Notes about that host (measured 2026-12-07):
 #   * $HOME (StateDirectory) is mounted noexec  -> binaries cannot run from there;
 #   * the runner's private /tmp is a 577 MB tmpfs -> the SDK does not fit;
-#   * /var/tmp is on the root fs, writable and exec  -> toolchain lives there.
+#   * /var/tmp inside the unit is a private tmpfs too; the real disk is
+#     bind-mounted at /var/tmp/ci-cache (BindPaths in /etc/nixos).
 
 on:
   push:
@@ -14,7 +15,10 @@ on:
 env:
   JDK_URL: https://api.adoptium.net/v3/binary/latest/17/ga/linux/x64/jdk/hotspot/normal/eclipse
   CLT_URL: https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip
-  CI_ROOT: /var/tmp/ltw-camera-fix-ci
+  # Кэш тулчейна на РЕАЛЬНОМ диске: /var/tmp внутри юнита раннера — тоже
+  # приватный tmpfs (~577 МиБ), туда JDK+SDK не влезают. Каталог подложен
+  # BindPaths'ом из /etc/nixos (modules/server/gitea-runner.nix).
+  CI_ROOT: /var/tmp/ci-cache
 
 jobs:
   build:
@@ -25,7 +29,7 @@ jobs:
       - name: Toolchain (JDK 17 + Android SDK, cached in /var/tmp)
         run: |
           set -euo pipefail
-          ROOT="${CI_ROOT:-/var/tmp/ltw-camera-fix-ci}"
+          ROOT="${CI_ROOT:-/var/tmp/ci-cache}"
           JDK="$ROOT/jdk"
           SDK="$ROOT/sdk"
           mkdir -p "$ROOT"
