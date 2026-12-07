@@ -31,6 +31,22 @@ tool() { # prefer the newest build-tools copy, fall back to PATH
   die "required tool '$1' not found in $BT or PATH"
 }
 
+run_tool() { # run a toolchain binary: run_tool <tool> [args...]
+  local t="$1"; shift
+  case "$t" in
+    *.bat|*.exe|*.cmd) "$t" "$@" ; return $? ;;  # Windows launcher: unchanged route
+  esac
+  # NixOS has no /bin/bash, so SDK wrapper scripts (d8, apksigner) that start
+  # with '#!/bin/bash' fail with exit 126 "bad interpreter: No such file or
+  # directory" when executed directly. Re-exec such scripts through the bash
+  # from PATH (the wrapper only needs *a* bash); real ELF binaries run as-is.
+  if [ -f "$t" ] && [ "$(head -c 2 -- "$t" 2>/dev/null)" = '#!' ]; then
+    bash "$t" "$@"
+  else
+    "$t" "$@"
+  fi
+}
+
 JAVAC="${JAVA_HOME:+$JAVA_HOME/bin/javac}"
 JAVAC="${JAVAC:-$(command -v javac || true)}"
 [ -x "$JAVAC" ] || die "javac not found: install a JDK 17+ or set JAVA_HOME"
@@ -75,25 +91,25 @@ mkdir -p "$BUILD/classes" "$BUILD/dex" "$OUT"
 
 if [ ! -f "$KS" ]; then
   echo "== debug keystore"
-  "$KEYTOOL" -genkeypair -keystore "$KS" -storetype PKCS12 -alias "$KS_ALIAS" \
+  run_tool "$KEYTOOL" -genkeypair -keystore "$KS" -storetype PKCS12 -alias "$KS_ALIAS" \
     -storepass "$KS_PASS" -keypass "$KEY_PASS" -keyalg RSA -keysize 2048 -validity 10000 \
     -dname "CN=Android Debug,O=Android,C=US" >/dev/null
 fi
 
 echo "== javac"
 mapfile -t SOURCES < <(find module/src module/stubs -name '*.java')
-"$JAVAC" --release 11 -classpath "$AJAR" -d "$BUILD/classes" "${SOURCES[@]}"
+run_tool "$JAVAC" --release 11 -classpath "$AJAR" -d "$BUILD/classes" "${SOURCES[@]}"
 
 echo "== jar (module classes / api stubs)"
-"$JAR" cf "$BUILD/module.jar" -C "$BUILD/classes" ru
-"$JAR" cf "$BUILD/stubs.jar" -C "$BUILD/classes" de
+run_tool "$JAR" cf "$BUILD/module.jar" -C "$BUILD/classes" ru
+run_tool "$JAR" cf "$BUILD/stubs.jar" -C "$BUILD/classes" de
 
 echo "== d8"
-"$D8" --release --min-api 29 --lib "$AJAR" --lib "$BUILD/stubs.jar" \
+run_tool "$D8" --release --min-api 29 --lib "$AJAR" --lib "$BUILD/stubs.jar" \
   --output "$BUILD/dex" "$BUILD/module.jar"
 
 echo "== aapt2 link"
-"$AAPT2" link -o "$BUILD/base.apk" --manifest module/AndroidManifest.xml \
+run_tool "$AAPT2" link -o "$BUILD/base.apk" --manifest module/AndroidManifest.xml \
   -I "$AJAR" --min-sdk-version 29 --target-sdk-version 36 \
   --version-code "$VERSION_CODE" --version-name "$VERSION"
 
@@ -102,11 +118,11 @@ python3 pack.py "$BUILD/base.apk" "$BUILD/ltwcamfix-unsigned.apk" \
   "$BUILD/dex/classes.dex" module/assets/xposed_init
 
 echo "== zipalign + sign ($SIGN_NOTE)"
-"$ZIPALIGN" -f 4 "$BUILD/ltwcamfix-unsigned.apk" "$BUILD/ltwcamfix-aligned.apk"
-"$APKSIGNER" sign --ks "$KS" --ks-key-alias "$KS_ALIAS" \
+run_tool "$ZIPALIGN" -f 4 "$BUILD/ltwcamfix-unsigned.apk" "$BUILD/ltwcamfix-aligned.apk"
+run_tool "$APKSIGNER" sign --ks "$KS" --ks-key-alias "$KS_ALIAS" \
   --ks-pass "pass:$KS_PASS" --key-pass "pass:$KEY_PASS" \
   --out "$OUT/$APK_PKG-$VERSION.apk" "$BUILD/ltwcamfix-aligned.apk"
-"$APKSIGNER" verify --print-certs "$OUT/$APK_PKG-$VERSION.apk" > "$BUILD/certs.txt"
+run_tool "$APKSIGNER" verify --print-certs "$OUT/$APK_PKG-$VERSION.apk" > "$BUILD/certs.txt"
 head -3 "$BUILD/certs.txt"
 
 echo "== KSU module zip"
