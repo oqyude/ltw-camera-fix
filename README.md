@@ -1,24 +1,18 @@
 # LTW Camera Fix (Xposed module)
 
-Xposed-модуль, который убирает падение **Microsoft Link to Windows** (`com.microsoft.appmanager`)
-при использовании телефона как камеры на устройствах, где вендорский HAL отдаёт приложениям
-камеры с `ANDROID_LENS_FACING = LENS_FACING_EXTERNAL`.
+Xposed-модуль для Android, который убирает падение **Microsoft Link to Windows**
+(`com.microsoft.appmanager`) при использовании телефона как камеры. Проблема возникает на
+устройствах, где вендорский HAL отдаёт приложениям камеры с
+`ANDROID_LENS_FACING = LENS_FACING_EXTERNAL`.
 
-
-## Модули в этом репозитории
-
-| Модуль | Что делает |
-|---|---|
-| **LTW Camera Fix** (корень репозитория) | Xposed-модуль: убирает `LENS_FACING_EXTERNAL`-камеры из `getCameraIdList()` для Link to Windows |
-| **[adb-lan](adb-lan/README.md)** | KernelSU/Magisk-модуль с кнопкой-переключателем ADB по TCP 5555, доступ только из текущей подсети Wi-Fi |
-
-Обе сборки кладутся в `dist/` одним прогоном CI (`.gitea/workflows/build.yml`, `.github/workflows/build.yml`).
+В этом репозитории — только этот модуль: `module.prop`, скрипты KernelSU, полезная нагрузка
+`module/` и сборка, которая кладёт готовый KSU- zip в `dist/`.
 
 ## Проблема
 
-Link to Windows отображает `LENS_FACING` только для двух значений (`FRONT = 0`, `BACK = 1`),
-а на остальные бросает `java.lang.UnsupportedOperationException()` без перехвата — процесс падает
-на главном потоке ещё **до** открытия камеры:
+Link to Windows умеет отображать только `LENS_FACING_FRONT` и `LENS_FACING_BACK`, а на любое
+другое значение бросает `java.lang.UnsupportedOperationException` без перехвата — процесс падает
+на главном потоке ещё до открытия камеры:
 
 ```
 java.lang.UnsupportedOperationException
@@ -28,44 +22,52 @@ java.lang.UnsupportedOperationException
   ...
 ```
 
-Достаточно, чтобы в `CameraManager.getCameraIdList()` попал хотя бы один `EXTERNAL`-идентификатор
-(на Xiaomi POCO F6 / crDroid — камеры `6` и `7`), и каждый вызов «Камеры» из Phone Link убивает процесс.
+Достаточно, чтобы в `CameraManager.getCameraIdList()` попал хотя бы один `EXTERNAL`-идентификатор,
+и каждый вызов «Камеры» из Phone Link убивает процесс.
 
 ## Что делает модуль
 
 Хукает `android.hardware.camera2.CameraManager#getCameraIdList` **только для пакета
 `com.microsoft.appmanager`** и выкидывает из результата камеры с `LENS_FACING == 2`
-(`LENS_FACING_EXTERNAL`). APK приложения не изменяется, подпись Microsoft остаётся —
-вход в аккаунт и обновления из Play работают как обычно.
+(`LENS_FACING_EXTERNAL`). APK приложения не изменяется, подпись Microsoft остаётся — вход в
+аккаунт и обновления из Play работают как обычно.
 
-Лог: `logcat | grep LTWCameraFix`
+Лог (`logcat | grep LTWCameraFix`):
 
 ```
 [LTWCameraFix] hook installed for com.microsoft.appmanager
 [LTWCameraFix] dropped EXTERNAL cameras [6, 7] from [0,1,2,3,4,5,6,7]
 ```
 
+## Проверено на
+
+POCO F6 (`peridot`), crDroid `v13.1-20261121` (Android 17, SDK 37), KernelSU Next +
+NeoZygisk v2.4 + Vector v2.2.
+
 ## Требования
 
-* Root с Zygisk: **KernelSU Next / Magisk** + Zygisk-провайдер (например, [NeoZygisk](https://github.com/JingMatrix/NeoZygisk));
-* Xposed-фреймворк: [Vector](https://github.com/JingMatrix/Vector) (или LSPosed) — поддерживает
-  legacy-модули, поэтому APK собирается без Gradle и без зависимости от их SDK.
-
-Проверено на: POCO F6 (`peridot`), crDroid `v13.1-20261121` (Android 17, SDK 37),
-KernelSU Next + NeoZygisk v2.4 + Vector v2.2.
-
-## Полное восстановление с нуля
-
-Пошаговая инструкция «поставить KernelSU-стек и модуль заново» (с командами, диагностикой и откатом): **[docs/RESTORE.md](docs/RESTORE.md)**.
+* Root с Zygisk: **KernelSU Next / Magisk** + Zygisk-провайдер (например,
+  [NeoZygisk](https://github.com/JingMatrix/NeoZygisk));
+* Xposed-фреймворк: [Vector](https://github.com/JingMatrix/Vector) или LSPosed — модуль
+  legacy-формата, поэтому APK собирается без Gradle и без SDK фреймворка.
 
 ## Установка
 
-### Вариант 1 — готовый zip (KernelSU)
+### Вариант 1 — готовый zip (KernelSU/Magisk)
 
-1. Скачать `ltw_camera_fix-<version>.zip` из релизов/артефактов CI.
-2. `ksud module install ltw_camera_fix-<version>.zip` (или через менеджер KernelSU/Magisk).
-3. Перезагрузка. `service.sh` модуля установит APK и (если установлен Vector) включит модуль
-   и пропишет scope `com.microsoft.appmanager`.
+1. Взять `ltw_camera_fix-<version>.zip` из артефактов CI (`dist/*.zip`).
+2. Установить и перезагрузиться:
+
+   ```bash
+   adb push ltw_camera_fix-<version>.zip /data/local/tmp/
+   adb shell ksud module install /data/local/tmp/ltw_camera_fix-<version>.zip
+   adb reboot
+   ```
+
+   В менеджере KernelSU/Magisk то же самое делается установкой zip-файла.
+
+3. После загрузки `service.sh` модуля поставит APK и, если установлен Vector, включит модуль и
+   пропишет scope `com.microsoft.appmanager`.
 
 ### Вариант 2 — только APK
 
@@ -80,10 +82,12 @@ CLI (Vector): `vector-cli modules enable ru.oqyude.ltwcamerafix`,
 ## Сборка
 
 Нужны JDK 17+, Android SDK (`platforms;android-37.0`, `build-tools;37.0.0`) и `python3`.
+SDK ищется в `ANDROID_SDK_ROOT` или `ANDROID_HOME`; без них сборка сразу завершается с
+понятной ошибкой.
 
 ```bash
 export ANDROID_SDK_ROOT=/path/to/android-sdk
-./scripts/build.sh
+bash build.sh
 ```
 
 Результат в `dist/`:
@@ -91,18 +95,30 @@ export ANDROID_SDK_ROOT=/path/to/android-sdk
 * `ru.oqyude.ltwcamerafix-<version>.apk` — подписанный Xposed-модуль;
 * `ltw_camera_fix-<version>.zip` — модуль KernelSU/Magisk, который ставит APK на загрузке.
 
-`VERSION` можно задать переменной окружения (`VERSION=1.2.3 ./scripts/build.sh`).
+`VERSION` можно задать переменной окружения (`VERSION=1.2.3 bash build.sh`); по умолчанию
+подставляется текущая дата, `module.prop` в репозитории остаётся с `version=0.0.0`.
+`versionCode` в zip — `ГГММДД`.
 
 ### CI
 
-`.github/workflows/build.yml` и `.gitea/workflows/build.yml` собирают оба артефакта и складывают
-их в артефакты сборки. Для Gitea Actions достаточно включить workflows в репозитории.
+`.gitea/workflows/build.yml` собирает модуль на self-hosted runner `native` (toolchain
+кэшируется в `/var/tmp`) и прикладывает `dist/*.zip` артефактом.
 
-## Ключ подписи
+## Подпись
 
-`keystore/dev.jks` — публичный dev-ключ (пароль `ltwpatch`, alias `ltw`). Подпись Xposed-модуля
-ничего не защищает; ключ в репозитории нужен только для того, чтобы сборки были воспроизводимы
-и `adb install -r` обновлял модуль, а не требовал переустановки. Замените на свой, если хотите.
+Ключа подписи в репозитории нет. Для релизной подписи задайте:
+
+```bash
+export ANDROID_KEYSTORE=/path/to/release.jks
+export ANDROID_KEYSTORE_PASS='<store password>'
+# опционально:
+export ANDROID_KEYSTORE_ALIAS=ltw              # по умолчанию ltw
+export ANDROID_KEYSTORE_KEY_PASS='<key pass>'  # по умолчанию = store password
+```
+
+Без `ANDROID_KEYSTORE` сборка подписывает APK одноразовым debug-ключом и печатает
+предупреждение в лог. Такой APK нельзя обновить поверх релизной подписи — сначала удалите
+предыдущую установку. Debug-подпись годится только для локальной проверки.
 
 ## Откат
 
@@ -119,15 +135,20 @@ adb uninstall ru.oqyude.ltwcamerafix                # удалить APK
 
 * Хук работает только для `com.microsoft.appmanager`; другим приложениям, которые спотыкаются
   о `EXTERNAL`-камеры, он не помогает.
-* Если Microsoft изменит имя класса/метода (`CameraManagerWrapper.getCameraFace`), хука это
-  не касается — перехватывается платформенный `CameraManager.getCameraIdList`, а он стабилен.
+* Перехватывается платформенный `CameraManager.getCameraIdList`, поэтому переименование классов
+  внутри Link to Windows хука не ломает.
 * Правильное решение — на стороне приложения (пропускать неизвестное лицо камеры) или ROM
   (не отдавать `EXTERNAL`-камеры приложениям). Модуль — локальный обход.
 
-## Как это выяснилось
+## Где живёт остальное
 
 Разбор падения, доказательства и отвергнутые варианты (патч APK, откат приложения, обновление
-прошивки, frida) — в [`docs/investigation/`](docs/investigation/README.md).
+прошивки, frida), а также остальные модули для этого устройства — в
+[`oqyude/droidos`](https://github.com/oqyude/droidos), каталог
+`devices/peridot/investigation/`.
+
+Модуль ADB-over-LAN переехал в отдельный репозиторий
+[`oqyude/droidos-adb-lan`](https://github.com/oqyude/droidos-adb-lan).
 
 ## Лицензия
 

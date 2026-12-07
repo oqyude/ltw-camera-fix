@@ -3,6 +3,5 @@
 *.py text eol=lf
 *.yml text eol=lf
 *.prop text eol=lf
-*.jks binary
 *.apk binary
 *.zip binary
