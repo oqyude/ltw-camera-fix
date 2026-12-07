@@ -3,3 +3,6 @@ dist/
 *.log
 .idea/
 .vscode/
+
+# Временные файлы воркеров/лейнов (правило владельца: только .temp/, ~/.temp/, /tmp/opencode/)
+.temp/
