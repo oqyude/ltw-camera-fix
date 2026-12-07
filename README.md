@@ -4,6 +4,16 @@ Xposed-модуль, который убирает падение **Microsoft Li
 при использовании телефона как камеры на устройствах, где вендорский HAL отдаёт приложениям
 камеры с `ANDROID_LENS_FACING = LENS_FACING_EXTERNAL`.
 
+
+## Модули в этом репозитории
+
+| Модуль | Что делает |
+|---|---|
+| **LTW Camera Fix** (корень репозитория) | Xposed-модуль: убирает `LENS_FACING_EXTERNAL`-камеры из `getCameraIdList()` для Link to Windows |
+| **[adb-lan](adb-lan/README.md)** | KernelSU/Magisk-модуль с кнопкой-переключателем ADB по TCP 5555, доступ только из текущей подсети Wi-Fi |
+
+Обе сборки кладутся в `dist/` одним прогоном CI (`.gitea/workflows/build.yml`, `.github/workflows/build.yml`).
+
 ## Проблема
 
 Link to Windows отображает `LENS_FACING` только для двух значений (`FRONT = 0`, `BACK = 1`),

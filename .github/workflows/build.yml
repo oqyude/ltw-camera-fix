@@ -14,6 +14,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Build adb-lan module (no toolchain needed)
+        run: ./adb-lan/build.sh
+
       - name: Java
         uses: actions/setup-java@v4
         with:
@@ -32,11 +35,11 @@ jobs:
         env:
           ANDROID_HOME: /usr/local/lib/android/sdk
 
-      - name: Build APK + KernelSU zip
+      - name: Build camera-fix APK + KernelSU zip
         run: ./scripts/build.sh
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ltw-camera-fix
+          name: modules
           path: dist/*
           if-no-files-found: error

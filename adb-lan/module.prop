@@ -1,0 +1,6 @@
+id=adb_lan_toggle
+name=ADB over LAN (toggle)
+version=1.0.0
+versionCode=1
+author=oqyude
+description=Toggle button (KernelSU/Magisk "Action") for ADB over TCP 5555, restricted to the current Wi-Fi subnet. Off after reboot until pressed again.

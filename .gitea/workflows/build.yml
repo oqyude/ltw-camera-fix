@@ -22,6 +22,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Build adb-lan module (no toolchain needed)
+        run: ./adb-lan/build.sh
+
       - name: Toolchain (JDK 17 + Android SDK, cached in /var/tmp)
         run: |
           set -euo pipefail
@@ -65,11 +68,11 @@ jobs:
           echo "JAVA_HOME=$JDK" >> "$GITHUB_ENV"
           echo "PATH=$JDK/bin:$PATH" >> "$GITHUB_ENV"
 
-      - name: Build APK + KernelSU zip
+      - name: Build camera-fix APK + KernelSU zip
         run: ./scripts/build.sh
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ltw-camera-fix
+          name: modules
           path: dist/*
           if-no-files-found: error
